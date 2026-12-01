@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Demo from "@/components/Demo";
+import ResultsCharts from "@/components/ResultsCharts";
 import ResultsTable from "@/components/ResultsTable";
 import comparison from "@/data/comparison.json";
 
@@ -55,11 +56,18 @@ export default function Home() {
           <li><strong>All ink:</strong> ink on every image.</li>
           <li><strong>Reversed:</strong> ink on 10% of melanomas and 90% of nevi.</li>
         </ul>
-        <ResultsTable />
+      </section>
+
+      <ResultsCharts />
+
+      <section className="prose">
+        <details className="numbers">
+          <summary>Show the numbers</summary>
+          <ResultsTable />
+        </details>
         <p className="muted small">
-          AUROC measures ranking and ignores the threshold; melanoma recall uses each model&rsquo;s threshold. The
-          last column is the same architecture trained without ink, on the same clean test images. Every model
-          scores well when the test ink matches training and loses most of its melanoma recall without it. Source:{" "}
+          Melanoma recall uses each model&rsquo;s own threshold; AUROC does not depend on it. &ldquo;Trained without
+          ink&rdquo; is the same architecture trained on clean images, scored on the same clean test images. Source:{" "}
           <code>{comparison.source}</code>.
         </p>
       </section>
