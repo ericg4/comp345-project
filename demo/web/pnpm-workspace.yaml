@@ -1,0 +1,3 @@
+# protobufjs (via onnxruntime-web) has a postinstall script that is not needed here.
+allowBuilds:
+  protobufjs: false

@@ -1,0 +1,36 @@
+{
+  "classes": [
+    "nevus",
+    "melanoma"
+  ],
+  "input": {
+    "size": 28,
+    "resize_short_side": 32,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "models": [
+    {
+      "id": "normal",
+      "name": "Normal CNN",
+      "file": "models/cnn28.onnx",
+      "threshold": 0.72,
+      "threshold_source": "results/cnn/28/trained.json"
+    },
+    {
+      "id": "ink",
+      "name": "Ink-trained CNN (90/10)",
+      "file": "models/cnn28_ink90-10.onnx",
+      "threshold": 0.81,
+      "threshold_source": "results/cnn/28/ink_shortcut/results.json (90/10, seed 0)"
+    }
+  ]
+}
