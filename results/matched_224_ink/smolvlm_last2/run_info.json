@@ -1,0 +1,16 @@
+{
+  "gpu": "NVIDIA L4",
+  "training_and_evaluation_seconds": 501.01778333999994,
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "timm": "0.9.16",
+    "transformers": "4.57.1",
+    "peft": "0.17.1",
+    "scikit-learn": "1.6.1",
+    "pillow": "11.3.0"
+  },
+  "trainer_sha256": "f9dd3f725e4a7c0b0570f2d03cf57a53c843f52684ca8ea29a51b2007bd5a5b5",
+  "smolvlm_base_revision": "753c1752602b5e739af7a7fa6947a635051897a3",
+  "panderm_code_revision": "fd7a80748ba7fc3e203fed88f909f4689d0d6f24"
+}

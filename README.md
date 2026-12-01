@@ -36,7 +36,15 @@ What it does:
 3. **Cached:** PanDerm and SmolVLM results are read from `results/`; those models
    are not run.
 
-## Results so far
+## Standardized 224 × 224 results
+
+The CNN, frozen PanDerm probe, and both SmolVLM variants use the same lesion-grouped split and evaluation crop. The clean comparison covers 1,173 test images. The synthetic ink comparison covers the same 959 eligible test images for every model. Each image has a pair of test views, one with added ink and one without.
+
+- [Clean comparison and reproduction commands](results/matched_224/README.md)
+- [Four-model ink shortcut comparison](results/matched_224_ink/README.md)
+- [PanDerm probe regularization](results/matched_224_ink/panderm_regularization/README.md)
+
+## Earlier results
 
 | Model (clean test split) | Macro-F1 | AUROC |
 | --- | ---: | ---: |
@@ -70,7 +78,7 @@ three SmolVLM artifact studies are not in this repo; only their results are.
 | `src/cnn.py` | Trains the CNN; saves results and embeddings |
 | `src/panderm.py` | Extracts frozen PanDerm features |
 | `src/linear_probe.py` | Trains a linear head on saved features |
-| `src/smolvlm.py` | SmolVLM LoRA training and prediction |
+| `src/smolvlm.py` | SmolVLM LoRA and last-block training and prediction |
 | `src/artifacts.py` | Synthetic ink and ruler overlays |
 | `src/ink_shortcut.py` | Planted ink shortcut experiment (CNN) |
 | `src/panderm_ink_shortcut.py` | The same experiment for the PanDerm linear probe |

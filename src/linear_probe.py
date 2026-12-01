@@ -28,11 +28,16 @@ BATCH_SIZE = 64
 
 def best_threshold(labels, probs):
     """The melanoma threshold with the highest macro F1, and that F1."""
-    scores = [metrics(labels, probs, t)["macro_f1"] for t in THRESHOLDS]
-    return float(THRESHOLDS[np.argmax(scores)]), max(scores)
+    predicted = probs[:, 1, None] >= THRESHOLDS
+    tp = predicted[labels == 1].sum(axis=0)
+    tn = (~predicted[labels == 0]).sum(axis=0)
+    errors = len(labels) - tp - tn
+    scores = tp / np.maximum(1, 2 * tp + errors) + tn / np.maximum(1, 2 * tn + errors)
+    best = scores.argmax()
+    return float(THRESHOLDS[best]), float(scores[best])
 
 
-def train(x, y, val_x, val_y, lr, weight_decay, seed=0):
+def train(x, y, val_x, val_y, lr, weight_decay, seed=0, *, ink_delta=None, consistency=0.0):
     """Return (val macro F1, epoch, threshold, weights) at the best validation epoch."""
     torch.manual_seed(seed)
     head = nn.Linear(x.shape[1], len(CLASSES))
@@ -43,7 +48,12 @@ def train(x, y, val_x, val_y, lr, weight_decay, seed=0):
     for epoch in range(EPOCHS):
         for rows in torch.randperm(len(x)).split(BATCH_SIZE):
             optimizer.zero_grad()
-            loss_fn(head(x[rows]), y[rows]).backward()
+            loss = loss_fn(head(x[rows]), y[rows])
+            if consistency:
+                # The change in melanoma-vs-nevus log odds between paired views.
+                margin_shift = ink_delta[rows] @ (head.weight[1] - head.weight[0])
+                loss = loss + consistency * margin_shift.square().mean()
+            loss.backward()
             optimizer.step()
         with torch.no_grad():
             threshold, score = best_threshold(val_y.numpy(), head(val_x).softmax(1).numpy())

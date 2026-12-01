@@ -1,0 +1,37 @@
+{
+  "base_model_revision": "753c1752602b5e739af7a7fa6947a635051897a3",
+  "trainer_sha256": "7d58eeb609f6e710d9376bc2f298c807f21e21d047b2e8f4cade8319b5e10819",
+  "elapsed_training_and_evaluation_seconds": 872.0667728849999,
+  "preflight": {
+    "preprocessing": "torchvision Resize(256) then CenterCrop(224), SmolVLM normalization",
+    "reference_max_abs_error": 0.0,
+    "image_token_counts": [
+      16,
+      16
+    ],
+    "encoder_input": [
+      2,
+      3,
+      224,
+      224
+    ],
+    "connector_input_after_feature_padding": [
+      2,
+      256,
+      768
+    ],
+    "projected_features": [
+      2,
+      16,
+      960
+    ]
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "transformers": "4.57.1",
+    "peft": "0.17.1",
+    "scikit-learn": "1.6.1",
+    "pillow": "11.3.0"
+  }
+}

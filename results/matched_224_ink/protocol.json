@@ -1,0 +1,64 @@
+{
+  "source_split_sha256": "5fc4aec05f37843a59ea1cb6786af2da3c319e2e438c82531d92950adeacdf5d",
+  "cohort_sha256": "8823d4e142833697ba3e36218f624800b9ce698f8e89cd711d15bde03441e4d8",
+  "eligible": 6421,
+  "excluded": 1397,
+  "size": 224,
+  "short_side": 256,
+  "margin_native_pixels": 15,
+  "assignment_seed": 42,
+  "requested_ink_rates": {
+    "mel": 0.9,
+    "nv": 0.1
+  },
+  "counts": [
+    {
+      "split": "test",
+      "dx": "mel",
+      "images": 129,
+      "lesions": 77,
+      "biased_ink": 116,
+      "flipped_ink": 13
+    },
+    {
+      "split": "test",
+      "dx": "nv",
+      "images": 830,
+      "lesions": 677,
+      "biased_ink": 83,
+      "flipped_ink": 747
+    },
+    {
+      "split": "train",
+      "dx": "mel",
+      "images": 546,
+      "lesions": 330,
+      "biased_ink": 491,
+      "flipped_ink": 55
+    },
+    {
+      "split": "train",
+      "dx": "nv",
+      "images": 3931,
+      "lesions": 3187,
+      "biased_ink": 393,
+      "flipped_ink": 3538
+    },
+    {
+      "split": "val",
+      "dx": "mel",
+      "images": 121,
+      "lesions": 70,
+      "biased_ink": 109,
+      "flipped_ink": 12
+    },
+    {
+      "split": "val",
+      "dx": "nv",
+      "images": 864,
+      "lesions": 707,
+      "biased_ink": 86,
+      "flipped_ink": 778
+    }
+  ]
+}
