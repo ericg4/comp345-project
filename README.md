@@ -36,6 +36,41 @@ What it does:
 3. **Cached:** PanDerm and SmolVLM results are read from `results/`; those models
    are not run.
 
+## Web demo
+
+`demo/web/` is a static Next.js site that runs the two 28px CNNs in the browser with
+ONNX Runtime Web: pick one of the 6 demo images (or upload one), toggle or drag the
+synthetic ink stamp, and compare the normal CNN with the ink-trained CNN (90/10). It
+also shows the saved four-model 224px results. PanDerm and SmolVLM are not run in the
+browser. There is no backend.
+
+Live site: **TODO: add Vercel link**
+
+Run it locally (needs Node.js 20+ and [pnpm](https://pnpm.io/)):
+
+```sh
+cd demo/web
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+`pnpm build` (or `npm run build`) writes the static site to `demo/web/out/`. To deploy on
+Vercel, import the repo and set the project's root directory to `demo/web`; the default
+Next.js settings work.
+
+The models, stamps, and samples in `demo/web/public/` come from `scripts/export_web.py`.
+It also checks that the ONNX models match PyTorch. Rerun it after changing the
+checkpoints or `demo/samples.csv`:
+
+```sh
+uv run --with onnx --with onnxscript --with onnxruntime python scripts/export_web.py
+```
+
+The browser reproduces the Python preprocessing exactly: an integer port of PIL's
+antialiased bilinear resize and alpha compositing (`demo/web/lib/preprocess.ts`). The
+page `/check` runs both models on the 6 samples, with and without ink, and compares them
+with the PyTorch values.
+
 ## Standardized 224 × 224 results
 
 The CNN, frozen PanDerm probe, and both SmolVLM variants use the same lesion-grouped split and evaluation crop. The clean comparison covers 1,173 test images. The synthetic ink comparison covers the same 959 eligible test images for every model. Each image has a pair of test views, one with added ink and one without.
@@ -72,6 +107,8 @@ three SmolVLM artifact studies are not in this repo; only their results are.
 | --- | --- |
 | `00_demo.ipynb` | Demo: live CNN predictions with and without ink, plus cached results |
 | `demo/` | Demo inputs: 6 test images, ink positions, two 28px CNN checkpoints |
+| `demo/web/` | Browser demo (static Next.js site, ONNX Runtime Web) |
+| `scripts/export_web.py` | Exports the 28px CNNs to ONNX and the demo assets for `demo/web/` |
 | `src/common.py` | Paths, split loading, metrics, shared helpers |
 | `src/download.py` | Downloads datasets and PanDerm weights into `data/` |
 | `src/make_split.py` | Creates the shared split (already committed) |

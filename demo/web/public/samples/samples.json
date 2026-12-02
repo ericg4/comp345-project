@@ -1,0 +1,50 @@
+[
+  {
+    "image_id": "ISIC_0029470",
+    "label": 0,
+    "design": 0,
+    "rotation": 180,
+    "x": 161,
+    "y": 29
+  },
+  {
+    "image_id": "ISIC_0029231",
+    "label": 0,
+    "design": 0,
+    "rotation": 90,
+    "x": 428,
+    "y": 40
+  },
+  {
+    "image_id": "ISIC_0028571",
+    "label": 0,
+    "design": 1,
+    "rotation": 270,
+    "x": 205,
+    "y": 76
+  },
+  {
+    "image_id": "ISIC_0033405",
+    "label": 1,
+    "design": 1,
+    "rotation": 0,
+    "x": 129,
+    "y": 360
+  },
+  {
+    "image_id": "ISIC_0030440",
+    "label": 1,
+    "design": 2,
+    "rotation": 90,
+    "x": 423,
+    "y": 80
+  },
+  {
+    "image_id": "ISIC_0033985",
+    "label": 1,
+    "design": 2,
+    "rotation": 270,
+    "x": 411,
+    "y": 49
+  }
+]
