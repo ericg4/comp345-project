@@ -1,0 +1,29 @@
+{
+  "epochs": 5,
+  "batch_size": 8,
+  "image_size": 224,
+  "accumulation": 2,
+  "lora_rank": 8,
+  "unfreeze_last": null,
+  "lr": 0.0001,
+  "seed": 42,
+  "split_csv": "splits/ham10000_nv_vs_mel.csv",
+  "split_sha256": "5fc4aec05f37843a59ea1cb6786af2da3c319e2e438c82531d92950adeacdf5d",
+  "split_counts": {
+    "train": 5474,
+    "test": 1173,
+    "val": 1171
+  },
+  "image_tokens": 16,
+  "do_image_splitting": false,
+  "model_id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+  "prompt": "<|im_start|>User:<image>Classify this skin lesion. A: nevus. B: melanoma. Answer only A or B.<end_of_utterance>\nAssistant:",
+  "answer_token_ids": [
+    49,
+    50
+  ],
+  "trainable_parameters": 819200,
+  "total_parameters": 508301504,
+  "gpu": "Tesla T4",
+  "amp_dtype": "torch.float16"
+}

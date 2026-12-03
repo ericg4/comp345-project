@@ -1,0 +1,48 @@
+{
+  "seed": 42,
+  "image_size": 224,
+  "epochs": 5,
+  "batch_size": 8,
+  "accumulation": 2,
+  "unfreeze_last": 2,
+  "lr": 1e-05,
+  "split_csv": "results/matched_224_ink/cohort.csv",
+  "split_sha256": "8823d4e142833697ba3e36218f624800b9ce698f8e89cd711d15bde03441e4d8",
+  "split_counts": {
+    "train": 4477,
+    "val": 985,
+    "test": 959
+  },
+  "image_tokens": 16,
+  "do_image_splitting": false,
+  "model_id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+  "prompt": "<|im_start|>User:<image>Classify this skin lesion. A: nevus. B: melanoma. Answer only A or B.<end_of_utterance>\nAssistant:",
+  "answer_token_ids": [
+    49,
+    50
+  ],
+  "trainable_parameters": 19664640,
+  "total_parameters": 507482304,
+  "gpu": "NVIDIA L4",
+  "amp_dtype": "torch.float16",
+  "trainable_parameter_names": [
+    "model.text_model.layers.30.self_attn.q_proj.weight",
+    "model.text_model.layers.30.self_attn.k_proj.weight",
+    "model.text_model.layers.30.self_attn.v_proj.weight",
+    "model.text_model.layers.30.self_attn.o_proj.weight",
+    "model.text_model.layers.30.mlp.gate_proj.weight",
+    "model.text_model.layers.30.mlp.up_proj.weight",
+    "model.text_model.layers.30.mlp.down_proj.weight",
+    "model.text_model.layers.30.input_layernorm.weight",
+    "model.text_model.layers.30.post_attention_layernorm.weight",
+    "model.text_model.layers.31.self_attn.q_proj.weight",
+    "model.text_model.layers.31.self_attn.k_proj.weight",
+    "model.text_model.layers.31.self_attn.v_proj.weight",
+    "model.text_model.layers.31.self_attn.o_proj.weight",
+    "model.text_model.layers.31.mlp.gate_proj.weight",
+    "model.text_model.layers.31.mlp.up_proj.weight",
+    "model.text_model.layers.31.mlp.down_proj.weight",
+    "model.text_model.layers.31.input_layernorm.weight",
+    "model.text_model.layers.31.post_attention_layernorm.weight"
+  ]
+}
