@@ -75,7 +75,7 @@ with the PyTorch values.
 
 The CNN, frozen PanDerm probe, and both SmolVLM variants use the same lesion-grouped split and evaluation crop. The clean comparison covers 1,173 test images. The synthetic ink comparison covers the same 959 eligible test images for every model. Each image has a pair of test views, one with added ink and one without.
 
-- [Trained 224 × 224 checkpoints for SmolVLM, CNN, and the PanDerm probe](checkpoints/smolvlm-224/)
+- [Trained 224 × 224 checkpoints for SmolVLM, CNN, and the PanDerm probe](checkpoints/224/)
 - [Clean comparison and reproduction commands](results/matched_224/README.md)
 - [Four-model ink shortcut comparison](results/matched_224_ink/README.md)
 - [PanDerm probe regularization](results/matched_224_ink/panderm_regularization/README.md)
