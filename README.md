@@ -98,7 +98,7 @@ synthetic ink stamp, and compare the normal CNN with the ink-trained CNN (90/10)
 also shows the saved four-model 224px results. PanDerm and SmolVLM are not run in the
 browser. There is no backend.
 
-Live site: **TODO: add Vercel link**
+Live site: [https://comp345-project.vercel.app/](https://comp345-project.vercel.app/)
 
 Run it locally (needs Node.js 20+ and [pnpm](https://pnpm.io/)):
 
