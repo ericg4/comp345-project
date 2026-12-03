@@ -36,6 +36,60 @@ What it does:
 3. **Cached:** PanDerm and SmolVLM results are read from `results/`; those models
    are not run.
 
+## Results script
+
+`results.py` prints the core numbers and saves three figures. It has two modes.
+
+| Command | What runs | Needs | Time |
+| --- | --- | --- | --- |
+| `uv run --extra demo python results.py --no-show` | Nothing; reads the saved predictions in `results/` | uv only | about 2 s |
+| `uv run --extra demo --extra vlm python results.py --inference --no-show` | All eight published checkpoints on the test images | Data and weights below | about 6 min on an Apple M3 Pro |
+
+Drop `--no-show` to also open the figures in windows. Neither mode trains anything; the
+training commands are under [Reproducing](#reproducing).
+
+**Saved results (default).** Prints the clean test comparison and the ink shortcut
+comparison for the four 224px models and writes the figures to `figures/`.
+
+**Inference.** Runs each model's two checkpoints from `checkpoints/224/`: the one
+trained without added ink on all 1,173 test images, and the one trained with ink on the
+959 eligible test images, without and with their ink stamp. It then prints:
+
+- a check table: for each model, the largest change in melanoma score against the saved
+  predictions and how many predictions changed;
+- the same two result tables as the default mode, computed from the fresh predictions.
+
+Predictions go to `runs/inference/` (gitignored) and figures to `runs/inference/figures/`,
+so `results/` and `figures/` are never overwritten. One-time setup:
+
+```sh
+git submodule update --init                                   # PanDerm model code
+uv run python src/download.py --ham10000 --panderm --extract  # images (Kaggle credentials) and PanDerm weights
+```
+
+The SmolVLM base model (about 1 GB) downloads from Hugging Face on first use. The script
+lists anything that is missing before it starts.
+
+| Flag | Effect |
+| --- | --- |
+| `--inference` | Run the checkpoints instead of reading saved predictions |
+| `--models cnn panderm smolvlm_lora smolvlm_last2` | With `--inference`: run only these models (default: all four) |
+| `--limit N` | With `--inference`: use about N test images, sampled within each class (at least 20) |
+| `--run-dir DIR` | With `--inference`: where fresh predictions go (default `runs/inference/`) |
+| `--out DIR` | Folder for the figures |
+| `--no-show` | Save the figures without opening windows |
+
+For example, `--inference --models cnn --no-show` needs only the images and takes about a
+minute, and `--inference --limit 60 --no-show` runs all four models in about a minute once the
+weights are downloaded.
+
+Measured on an Apple M3 Pro (36 GB, MPS), full test set: CNN 60 s, PanDerm probe 106 s,
+SmolVLM LoRA 85 s, SmolVLM last two blocks 79 s. The CNN and PanDerm probe reproduce the
+saved predictions exactly (score changes below 0.001, no prediction changes). The saved
+SmolVLM scores were computed in half precision on a CUDA GPU; in full precision on MPS the
+scores move by up to 0.03 and a few predictions change (LoRA 2 of 1,173 clean, last two
+blocks 5 of 1,173).
+
 ## Web demo
 
 `demo/web/` is a static Next.js site that runs the two 28px CNNs in the browser with
@@ -107,6 +161,8 @@ three SmolVLM artifact studies are not in this repo; only their results are.
 | Path | Contents |
 | --- | --- |
 | `00_demo.ipynb` | Demo: live CNN predictions with and without ink, plus cached results |
+| `results.py` | Prints the core results from saved predictions, or from fresh inference with `--inference` |
+| `checkpoints/224/` | Trained 224px checkpoints for all four models: `clean/` and `ink-90-10/` |
 | `demo/` | Demo inputs: 6 test images, ink positions, two 28px CNN checkpoints |
 | `demo/web/` | Browser demo (static Next.js site, ONNX Runtime Web) |
 | `scripts/export_web.py` | Exports the 28px CNNs to ONNX and the demo assets for `demo/web/` |
@@ -118,12 +174,14 @@ three SmolVLM artifact studies are not in this repo; only their results are.
 | `src/linear_probe.py` | Trains a linear head on saved features |
 | `src/smolvlm.py` | SmolVLM LoRA and last-block training and prediction |
 | `src/artifacts.py` | Synthetic ink and ruler overlays |
+| `src/inference.py` | Runs the published checkpoints on the test images (used by `results.py --inference`) |
+| `src/matched_ink.py` | Trains the four 224px models on the same 90/10 ink assignments |
 | `src/ink_shortcut.py` | Planted ink shortcut experiment (CNN) |
 | `src/panderm_ink_shortcut.py` | The same experiment for the PanDerm linear probe |
 | `results/` | Metrics and test predictions for every experiment |
 | `third_party/PanDerm/` | PanDerm model code (git submodule) |
 
-`data/` (datasets, weights, features) is gitignored.
+`data/` (datasets, weights, features) and `runs/` (fresh inference output) are gitignored.
 
 ## Reproducing
 
@@ -146,3 +204,22 @@ uv run python src/ink_shortcut.py                       # about 10 min on Apple 
 uv run python src/panderm_ink_shortcut.py               # about 30 min on Apple MPS
 uv sync --extra vlm && uv run python src/smolvlm.py train   # CUDA GPU
 ```
+
+## Compute
+
+| Step | Hardware used | Time |
+| --- | --- | --- |
+| `results.py` (saved results) | Any laptop CPU | about 2 s |
+| `results.py --inference`, all models | Apple M3 Pro, 36 GB, MPS | about 6 min |
+| SmolVLM LoRA, 224px, 5 epochs | Colab Tesla T4 | 28 min |
+| SmolVLM last two blocks, 224px, 5 epochs | Colab Tesla T4 | 15 min |
+| Ink shortcut, CNN (40 epochs) | Colab NVIDIA L4 | 12 min |
+| Ink shortcut, PanDerm probe (features and head) | Colab NVIDIA L4 | 12 min |
+| Ink shortcut, SmolVLM LoRA | Colab NVIDIA L4 | 19 min |
+| Ink shortcut, SmolVLM last two blocks | Colab NVIDIA L4 | 8 min |
+
+Training times include evaluation and come from the `run_info.json` files in `results/`.
+SmolVLM training needs a CUDA GPU; everything else also runs on Apple MPS.
+
+Disk: HAM10000 images 7.8 GB (including the zip), PanDerm weights 1.3 GB, SmolVLM base
+model about 1 GB in the Hugging Face cache, committed checkpoints 184 MB.

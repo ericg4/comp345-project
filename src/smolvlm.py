@@ -69,8 +69,12 @@ def configure_resolution(model, processor, image_size):
 
 
 def read_image(path, image_size):
-    with Image.open(path) as source:
-        image = source.convert("RGB")
+    """An RGB image from a path, or an already-loaded PIL image, in the evaluation field of view."""
+    if isinstance(path, Image.Image):
+        image = path
+    else:
+        with Image.open(path) as source:
+            image = source.convert("RGB")
     if image_size == STANDARD_IMAGE_SIZE:
         from torchvision.transforms.functional import center_crop, resize
         # Same evaluation field of view as src/cnn.py and src/panderm.py.
@@ -133,7 +137,8 @@ def predict_probs(model, loader, answer_ids, device, dtype):
     model.eval()
     probs = []
     for inputs, _ in tqdm(loader, desc="Evaluate"):
-        with torch.autocast(device.type, dtype=dtype):
+        # dtype=None runs in full precision (CPU and Apple MPS).
+        with torch.autocast(device.type, dtype=dtype, enabled=dtype is not None):
             logits = next_token_logits(model, inputs, device)
         probs.append(logits[:, answer_ids].softmax(-1).cpu().numpy())
     return np.concatenate(probs)
@@ -241,27 +246,34 @@ def train(args, *, split=None, split_csv=SPLIT_CSV, output_name=None, dtype=None
     return model, processor, prompt, answer_ids, device, dtype
 
 
-@torch.inference_mode()
-def predict(args):
+def load_checkpoint(model_dir):
+    """(model, processor, config, device) from a folder written by train: LoRA adapter or last blocks."""
     from transformers import AutoProcessor, Idefics3ForConditionalGeneration
 
-    config = json.loads((args.model_dir / "config.json").read_text())
+    config = json.loads((model_dir / "config.json").read_text())
     device = torch.device(pick_device())
-    processor = AutoProcessor.from_pretrained(args.model_dir / "processor")
+    processor = AutoProcessor.from_pretrained(model_dir / "processor")
+    processor.tokenizer.padding_side = "left"
     revision = config.get("base_model_revision", MODEL_REVISION if config["model_id"] == MODEL_ID else None)
     base = Idefics3ForConditionalGeneration.from_pretrained(
         config["model_id"], revision=revision, torch_dtype=torch.float32, attn_implementation="sdpa")
-    image_size = config.get("image_size", NATIVE_IMAGE_SIZE)
-    configure_resolution(base, processor, image_size)
+    base.config.use_cache = False
+    configure_resolution(base, processor, config.get("image_size", NATIVE_IMAGE_SIZE))
     if config.get("unfreeze_last") is None:
         from peft import PeftModel
-        model = PeftModel.from_pretrained(base, args.model_dir / "best_adapter")
+        model = PeftModel.from_pretrained(base, model_dir / "best_adapter")
     else:
         from safetensors.torch import load_file
         model = base
         last_blocks(model, config["unfreeze_last"]).load_state_dict(
-            load_file(str(args.model_dir / "best_blocks.safetensors")))
-    model = model.to(device).eval()
+            load_file(str(model_dir / "best_blocks.safetensors")))
+    return model.to(device).eval(), processor, config, device
+
+
+@torch.inference_mode()
+def predict(args):
+    model, processor, config, device = load_checkpoint(args.model_dir)
+    image_size = config.get("image_size", NATIVE_IMAGE_SIZE)
     for path in args.images:
         inputs = processor(text=config["prompt"], images=[read_image(path, image_size)], return_tensors="pt")
         score = next_token_logits(model, inputs, device)[:, config["answer_token_ids"]].softmax(-1)[0, 1].item()

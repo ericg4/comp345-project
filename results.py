@@ -1,9 +1,16 @@
-"""Print and plot the project's key results, read from results/.
+"""Print and plot the project's key results.
 
-    uv run --extra demo python results.py             # print tables, save PNGs to figures/, show figures
-    uv run --extra demo python results.py --no-show   # print tables and save PNGs only
+    uv run --extra demo python results.py             # saved results: print tables, save and show figures
+    uv run --extra demo python results.py --no-show   # saved results: print tables and save figures only
+    uv run --extra demo --extra vlm python results.py --inference --no-show   # rerun the models first
 
-Nothing is retrained: every number comes from saved predictions and metrics in results/.
+By default every number comes from the saved predictions in results/ and nothing is run
+(a few seconds, no dataset or GPU). --inference instead runs the published checkpoints
+(checkpoints/224/) on the test images, prints the same tables from the fresh
+predictions, and reports how closely they match the saved ones. It needs the HAM10000
+images and the PanDerm weights; see README.md. --models and --limit make it shorter.
+Nothing is ever retrained here; the training commands are in README.md.
+
 Melanoma is the positive class: recall = share of melanomas caught; F2 weights recall 4x over precision.
 
   1. Clean test set: CNN, PanDerm probe and two SmolVLM variants at 224px on the shared split
@@ -11,6 +18,7 @@ Melanoma is the positive class: recall = share of melanomas caught; F2 weights r
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 import matplotlib.patheffects as pe
@@ -23,6 +31,7 @@ ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 INK = RESULTS / "matched_224_ink"
 
+# Models shown, in display order. --models narrows this list for an inference run.
 MODELS = ["CNN", "PanDerm probe", "SmolVLM LoRA", "SmolVLM last two blocks"]
 CLEAN_PREDICTIONS = {
     "CNN": RESULTS / "cnn/224/trained_test_predictions.csv",
@@ -30,6 +39,7 @@ CLEAN_PREDICTIONS = {
     "SmolVLM LoRA": RESULTS / "smolvlm_lora_224/test_predictions.csv",
     "SmolVLM last two blocks": RESULTS / "smolvlm_last2_224/test_predictions.csv",
 }
+# Display name -> key used for folders in results/matched_224_ink/ and by src/inference.py.
 INK_DIRS = {"CNN": "cnn", "PanDerm probe": "panderm", "SmolVLM LoRA": "smolvlm_lora",
             "SmolVLM last two blocks": "smolvlm_last2"}
 # Test conditions of the ink experiment, in display order: (key, label)
@@ -50,46 +60,51 @@ def heading(title):
 
 # ---------------------------------------------------------------------------- results
 
-def clean_results():
-    """Recall, F2 and AUROC of the four models on the full clean test set."""
-    frames = {m: pd.read_csv(p) for m, p in CLEAN_PREDICTIONS.items()}
+def clean_results(predictions, complete=True):
+    """Recall, F2 and AUROC of each model on the clean test set, from {model: predictions CSV}."""
+    frames = {m: pd.read_csv(predictions[m]) for m in MODELS}
     assert len({tuple(f.image_id) for f in frames.values()}) == 1, "prediction files cover different images"
     out = {}
     for m, f in frames.items():
         out[m] = {"recall": recall_score(f.label, f.pred), "f2": f2(f.label, f.pred),
                   "auroc": roc_auc_score(f.label, f.prob_mel),
                   "missed": int(((f.pred == 0) & (f.label == 1)).sum()), "melanomas": int(f.label.sum())}
-    n = len(frames["CNN"])
+    n, melanomas = len(frames[MODELS[0]]), out[MODELS[0]]["melanomas"]
 
-    heading(f"1. Clean test set (224px, {n:,} images, {out['CNN']['melanomas']} melanomas)")
+    heading(f"1. Clean test set (224px, {n:,} images, {melanomas} melanomas)")
     print(pd.DataFrame([{"Model": m, "Mel. recall": f"{r['recall']:.0%}", "F2": f"{r['f2']:.2f}",
                          "AUROC": f"{r['auroc']:.2f}", "Melanomas missed": f"{r['missed']}/{r['melanomas']}"}
                         for m, r in out.items()]).to_string(index=False))
     best = max(out, key=lambda m: out[m]["f2"])
-    print(f"-> {best} is best on every metric.")
+    if complete and all(max(out, key=lambda m: out[m][k]) == best for k in ("recall", "f2", "auroc")):
+        print(f"-> {best} is best on every metric.")
     return out
 
 
-def ink_results():
-    """Recall, F2 and AUROC per test condition, plus the same model trained without ink (on the same images)."""
+def ink_results(ink, predictions, complete=True):
+    """Recall, F2 and AUROC per test condition, plus the same model trained without ink (on the same images).
+
+    ink holds <model key>/conditions.csv; predictions is {model: clean predictions CSV}.
+    """
     comparison = pd.read_csv(INK / "comparison.csv")
     out = {k: {m: {} for m in MODELS} for k in ("recall", "f2", "auroc")}
     ref = {k: {} for k in out}
     for m in MODELS:
-        cond = pd.read_csv(INK / INK_DIRS[m] / "conditions.csv").query("split == 'test'")
+        cond = pd.read_csv(ink / INK_DIRS[m] / "conditions.csv").query("split == 'test'")
         for key, _ in CONDITIONS:
             c = cond[cond.condition == key]
             out["recall"][m][key] = recall_score(c.label, c.pred)
             out["f2"][m][key] = f2(c.label, c.pred)
             out["auroc"][m][key] = roc_auc_score(c.label, c.prob_mel)
-        clean = pd.read_csv(CLEAN_PREDICTIONS[m])
+        clean = pd.read_csv(predictions[m])
         clean = clean[clean.image_id.isin(cond.image_id)]
         ref["recall"][m] = recall_score(clean.label, clean.pred)
         ref["f2"][m] = f2(clean.label, clean.pred)
         ref["auroc"][m] = roc_auc_score(clean.label, clean.prob_mel)
-        # Same numbers the web demo shows (demo/web/data/comparison.json is built from comparison.csv).
-        saved = comparison[(comparison.model == m) & (comparison.training == "90/10")].set_index("condition")
-        assert np.isclose(saved.loc["clean", "sensitivity"], out["recall"][m]["clean"])
+        if ink == INK:
+            # Same numbers the web demo shows (demo/web/data/comparison.json is built from comparison.csv).
+            saved = comparison[(comparison.model == m) & (comparison.training == "90/10")].set_index("condition")
+            assert np.isclose(saved.loc["clean", "sensitivity"], out["recall"][m]["clean"])
     n = len(cond[cond.condition == "clean"])
 
     heading(f"2. Ink shortcut (trained with ink on 90% of melanomas, 10% of nevi; {n} test images)")
@@ -102,9 +117,43 @@ def ink_results():
         "F2: no ink": f"{out['f2'][m]['clean']:.2f}",
         "AUROC: ink reversed": f"{out['auroc'][m]['flipped']:.2f}",
     } for m in MODELS]).to_string(index=False))
-    print("-> Every model learns 'ink = melanoma': without ink it misses most melanomas, and with the ink")
-    print("   association reversed both SmolVLM models rank below chance (AUROC < 0.5).")
+    if complete:
+        print("-> Every model learns 'ink = melanoma': without ink it misses most melanomas, and with the ink")
+        print("   association reversed both SmolVLM models rank below chance (AUROC < 0.5).")
     return out, ref
+
+
+def run_inference(run_dir, limit):
+    """Run the chosen models (src/inference.py) and compare their predictions with the saved ones.
+
+    Returns ({model: clean predictions CSV}, folder of ink conditions).
+    """
+    sys.path.insert(0, str(ROOT / "src"))
+    import inference  # imports torch, so only loaded for --inference
+
+    seconds = inference.run([INK_DIRS[m] for m in MODELS], run_dir, limit)
+    predictions = {m: run_dir / "clean" / f"{INK_DIRS[m]}.csv" for m in MODELS}
+
+    def difference(fresh, saved, on):
+        both = pd.read_csv(fresh).merge(pd.read_csv(saved), on=on, suffixes=("", "_saved"))
+        return (f"{(both.prob_mel - both.prob_mel_saved).abs().max():.1e}",
+                f"{int((both.pred != both.pred_saved).sum())}/{len(both)}")
+
+    rows = []
+    for m in MODELS:
+        clean = difference(predictions[m], CLEAN_PREDICTIONS[m], ["image_id"])
+        ink = difference(run_dir / "ink" / INK_DIRS[m] / "conditions.csv", INK / INK_DIRS[m] / "conditions.csv",
+                         ["image_id", "condition"])
+        rows.append({"Model": m, "Clean: largest score change": clean[0], "predictions changed": clean[1],
+                     "Ink: largest score change": ink[0], "predictions changed ": ink[1],
+                     "Time": f"{seconds[INK_DIRS[m]]:.0f} s"})
+    heading("0. Fresh inference vs. saved predictions in results/")
+    print(pd.DataFrame(rows).to_string(index=False))
+    print("   Scores are melanoma probabilities (0 to 1).")
+    if any("SmolVLM" in m for m in MODELS):
+        print("   The saved SmolVLM scores were computed in half precision on a CUDA GPU, so differences of a few")
+        print("   hundredths on other hardware are expected.")
+    return predictions, run_dir / "ink"
 
 
 # ---------------------------------------------------------------------------- figures
@@ -208,17 +257,38 @@ def plot_ink(out, ref):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--out", type=Path, default=ROOT / "figures", help="Folder for the PNGs (default: figures/)")
+    parser.add_argument("--out", type=Path, help="Folder for the PNGs (default: figures/, or <run-dir>/figures "
+                                                 "with --inference)")
     parser.add_argument("--no-show", action="store_true", help="Save the figures without opening windows")
+    parser.add_argument("--inference", action="store_true",
+                        help="Run the published checkpoints on the test images instead of reading saved predictions")
+    parser.add_argument("--models", nargs="+", choices=list(INK_DIRS.values()), metavar="MODEL",
+                        help=f"With --inference: only these models ({', '.join(INK_DIRS.values())}; default: all)")
+    parser.add_argument("--limit", type=int, metavar="N",
+                        help="With --inference: only about N test images, sampled within each class")
+    parser.add_argument("--run-dir", type=Path, default=ROOT / "runs" / "inference",
+                        help="With --inference: folder for the fresh predictions (default: runs/inference/)")
     args = parser.parse_args()
+    if not args.inference and (args.models or args.limit):
+        parser.error("--models and --limit only apply with --inference")
+    if args.limit is not None and args.limit < 20:
+        parser.error("--limit must be at least 20 so that both classes are present")
+    if args.out is None:
+        args.out = args.run_dir / "figures" if args.inference else ROOT / "figures"
     if args.no_show:
         plt.switch_backend("Agg")
     plt.rcParams.update({"font.size": 10.5, "text.color": TEXT, "axes.labelcolor": MUTED,
                          "axes.edgecolor": "#c3c2b7", "figure.dpi": 100, "savefig.dpi": 200})
     pd.set_option("display.width", 200)
 
-    clean = clean_results()
-    ink, ref = ink_results()
+    predictions, ink_dir = CLEAN_PREDICTIONS, INK
+    complete = not args.models and not args.limit  # the written takeaways describe the full comparison
+    if args.inference:
+        if args.models:
+            MODELS[:] = [m for m in MODELS if INK_DIRS[m] in args.models]
+        predictions, ink_dir = run_inference(args.run_dir, args.limit)
+    clean = clean_results(predictions, complete)
+    ink, ref = ink_results(ink_dir, predictions, complete)
 
     figures = {"1_clean_recall_f2_auroc": plot_clean(clean),
                **dict(zip(["2_ink_recall_f2", "3_ink_auroc"], plot_ink(ink, ref)))}

@@ -6,3 +6,4 @@ __pycache__/
 
 # Local model weights, tokenizers, raw archives, and execution provenance.
 /artifacts/
+/runs/
