@@ -1,40 +1,16 @@
 # Shortcut learning in skin lesion classifiers
 
+Eric Grun - eg71 | Arjun Rai - ar255
+
 Do melanoma classifiers look at the lesion, or at artifacts around it such as ink
 marks and rulers? We train three kinds of model on HAM10000 nevus vs. melanoma
 (a small CNN from scratch, a linear probe on the frozen PanDerm foundation model,
 and SmolVLM-500M fine-tuned with LoRA), then add, remove, and plant artifacts to
 see how their predictions change.
 
-**Start with [`00_demo.ipynb`](00_demo.ipynb).** It runs on CPU in seconds using
-only the files in `demo/`.
-
-## Running the demo
-
-The demo needs [uv](https://docs.astral.sh/uv/) and nothing else: no dataset
-download, no PanDerm weights, no GPU, and no `git submodule` step. From the repo root:
-
-```sh
-uv sync --extra demo
-uv run jupyter notebook 00_demo.ipynb    # or: uv run jupyter lab
-```
-
-Then run all cells (Kernel → Restart & Run All). The notebook loads files by
-relative path, so start Jupyter from the repo root. In VS Code, pick the
-`.venv` interpreter created by `uv sync` as the kernel. To run it without a browser:
-
-```sh
-uv run --extra demo jupyter nbconvert --to notebook --execute 00_demo.ipynb --output 00_demo.ipynb
-```
-
-What it does:
-
-1. **Live:** the 28px CNN classifies 6 test images (`demo/images/`, `demo/samples.csv`).
-2. **Live:** synthetic ink is stamped beside each lesion, and the images are classified
-   again by the normal CNN and by a CNN trained with a 90/10 ink bias
-   (`demo/weights/`).
-3. **Cached:** PanDerm and SmolVLM results are read from `results/`; those models
-   are not run.
+**Start with [`results.py`](results.py)**, which prints the final results in a few
+seconds, or the [web demo](#web-demo). The notebook [`00_demo.ipynb`](00_demo.ipynb)
+is the earlier [midterm demo](#midterm-demo-notebook).
 
 ## Results script
 
@@ -125,6 +101,38 @@ antialiased bilinear resize and alpha compositing (`demo/web/lib/preprocess.ts`)
 page `/check` runs both models on the 6 samples, with and without ink, and compares them
 with the PyTorch values.
 
+## Midterm demo notebook
+
+`00_demo.ipynb` is the demo from the midterm report. It uses the 28px CNNs and the
+earlier results, not the final 224px comparison; for the final numbers use
+[`results.py`](#results-script). It still runs, on CPU in seconds, using only the files
+in `demo/`.
+
+It needs [uv](https://docs.astral.sh/uv/) and nothing else: no dataset
+download, no PanDerm weights, no GPU, and no `git submodule` step. From the repo root:
+
+```sh
+uv sync --extra demo
+uv run jupyter notebook 00_demo.ipynb    # or: uv run jupyter lab
+```
+
+Then run all cells (Kernel → Restart & Run All). The notebook loads files by
+relative path, so start Jupyter from the repo root. In VS Code, pick the
+`.venv` interpreter created by `uv sync` as the kernel. To run it without a browser:
+
+```sh
+uv run --extra demo jupyter nbconvert --to notebook --execute 00_demo.ipynb --output 00_demo.ipynb
+```
+
+What it does:
+
+1. **Live:** the 28px CNN classifies 6 test images (`demo/images/`, `demo/samples.csv`).
+2. **Live:** synthetic ink is stamped beside each lesion, and the images are classified
+   again by the normal CNN and by a CNN trained with a 90/10 ink bias
+   (`demo/weights/`).
+3. **Cached:** PanDerm and SmolVLM results are read from `results/`; those models
+   are not run.
+
 ## Standardized 224 × 224 results
 
 The CNN, frozen PanDerm probe, and both SmolVLM variants use the same lesion-grouped split and evaluation crop. The clean comparison covers 1,173 test images. The synthetic ink comparison covers the same 959 eligible test images for every model. Each image has a pair of test views, one with added ink and one without.
@@ -160,7 +168,7 @@ three SmolVLM artifact studies are not in this repo; only their results are.
 
 | Path | Contents |
 | --- | --- |
-| `00_demo.ipynb` | Demo: live CNN predictions with and without ink, plus cached results |
+| `00_demo.ipynb` | Midterm demo: live 28px CNN predictions with and without ink, plus earlier cached results |
 | `results.py` | Prints the core results from saved predictions, or from fresh inference with `--inference` |
 | `checkpoints/224/` | Trained 224px checkpoints for all four models: `clean/` and `ink-90-10/` |
 | `demo/` | Demo inputs: 6 test images, ink positions, two 28px CNN checkpoints |
